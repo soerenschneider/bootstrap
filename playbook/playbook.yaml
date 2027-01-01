@@ -1,14 +1,14 @@
 ---
-- hosts: 127.0.0.1
+- hosts: "{{ bootstrap_hosts | default('127.0.0.1') }}"
   connection: local
   become: true
   vars:
     user: soeren
-    settings_file: settings.yml
+    settings_file: settings/settings.yml
     sw_dir: "/home/{{ user }}/sw"
     gitlab_dir: "/home/{{ user }}/src/gitlab/"
     github_dir: "/home/{{ user }}/src/github/"
-  
+
   tasks:
     - name: Load general settings...
       include_vars:
@@ -18,25 +18,30 @@
     - name: determine hostname (without ansible facts)
       command: hostname
       register: hostname_output
+      changed_when: false
       tags: always
 
     - set_fact:
         hostname: "{{ hostname_output.stdout }}"
       tags: always
-    
+
     - name: Load host-based settings
       include_vars:
-        file: "settings-{{ hostname }}.yml"
+        file: "settings/settings-{{ hostname }}.yml"
       ignore_errors: true
       tags: always
-    
+
     - include_tasks: tasks/repos.yml
       tags: always
-    
+
     - include_tasks: tasks/dirs.yml
       tags: always
 
     - include_tasks: tasks/zsh.yml
+      tags: always
+
+    - include_tasks: tasks/rpmfusion.yml
+      when: ansible_distribution == 'Fedora'
       tags: always
 
     - include_tasks: tasks/fedora-packages.yaml
@@ -52,22 +57,21 @@
 
     - include_tasks: tasks/go.yaml
       tags: always
-    
+
     - include_tasks: tasks/go_tools.yaml
       tags: always
 
     - include_tasks: tasks/dav.yml
       tags: always
 
-    - include_role:
-        name: gocryptfs
+    - include_tasks: tasks/gocryptfs.yml
       tags: always
 
     - name: Add user to desired groups
       ansible.builtin.user:
         name: "{{ user }}"
         groups: "{{ item }}"
-        append: yes
+        append: true
       with_items: "{{ additional_user_groups }}"
       tags: group
 

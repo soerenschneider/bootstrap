@@ -18,9 +18,9 @@ IFS=$'\n\t'
 readonly GITHUB_USER="soerenschneider"
 readonly GIT_HOST="git@github.com:${GITHUB_USER}"
 readonly GIT_PASS_REPO="abrakadabra"
+# Entries are "repo" or "repo:local-dir"
 readonly GIT_REPOS=(
-  "ansible"
-  "ansible-inventory-prod"
+  "soeren-cloud:soeren.cloud"
   "dotfiles"
 )
 readonly GPG_KEY_URLS=(
@@ -29,10 +29,13 @@ readonly GPG_KEY_URLS=(
 )
 readonly GPG_KEY_ID="0x5ADFB1F470E97637"
 readonly SSH_KEY_PATH="${HOME}/.ssh/id_ed25519"
-readonly SSH_KEY_TITLE="$(hostname)-bootstrap-$(date +%Y%m%d)"
+SSH_KEY_TITLE="$(hostname)-bootstrap-$(date +%Y%m%d)"
+readonly SSH_KEY_TITLE
 readonly CURL_OPTS=(--fail --location --silent --show-error --connect-timeout 10 --max-time 60 --retry 3 --retry-delay 2)
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly LOG_FILE="${TMPDIR:-/tmp}/bootstrap-$(date +%Y%m%d-%H%M%S).log"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+LOG_FILE="${TMPDIR:-/tmp}/bootstrap-$(date +%Y%m%d-%H%M%S).log"
+readonly LOG_FILE
 readonly MIN_BASH_VERSION=4
 
 # ---------------------------------------------------------------------------
@@ -166,6 +169,7 @@ check_required_env() {
 # In dry-run mode it prints the command instead of running it.
 run() {
     if [[ "${DRY_RUN}" == "true" ]]; then
+        local IFS=' '  # global IFS is newline/tab, which would split "$*" across lines
         printf '\033[0;35m[DRY-RUN]\033[0m %s\n' "$*"
         return 0
     fi
@@ -322,14 +326,19 @@ checkoutAnsible() {
 
     run mkdir -p "${GIT_PROJECTS}"
 
-    for repo in "${GIT_REPOS[@]}"; do
-        local target="${GIT_PROJECTS}/${repo}"
+    local entry repo dir target
+    for entry in "${GIT_REPOS[@]}"; do
+        repo="${entry%%:*}"
+        dir="${entry#*:}"
+        target="${GIT_PROJECTS}/${dir}"
+        # Private repos: authenticate via the gpg-agent (YubiKey) SSH socket
+        # if the local SSH key is not registered on GitHub (yet).
         if [[ -d "${target}/.git" ]]; then
-            log "Updating ${repo}..."
-            run git -C "${target}" pull --ff-only
+            log "Updating ${repo} at ${target}..."
+            _git_with_env -C "${target}" pull --ff-only
         else
-            log "Cloning ${repo}..."
-            run git clone "${GIT_HOST}/${repo}" "${target}"
+            log "Cloning ${repo} into ${target}..."
+            _git_with_env clone "${GIT_HOST}/${repo}" "${target}"
         fi
     done
 }
@@ -343,18 +352,10 @@ runAnsibleBootstrapPlaybook() {
         return 0
     fi
 
-    local ansible_dir="${GIT_PROJECTS}/ansible"
     local playbook="${SCRIPT_DIR}/playbook/playbook.yaml"
 
     if [[ ! -f "${playbook}" ]]; then
         die "Ansible playbook not found at: ${playbook}"
-    fi
-
-    # Ensure .ansible/roles symlink exists
-    local roles_link="${HOME}/.ansible/roles"
-    if [[ ! -L "${roles_link}" ]]; then
-        run mkdir -p "${HOME}/.ansible"
-        run ln -s "${ansible_dir}/roles" "${roles_link}"
     fi
 
     log "Running Ansible bootstrap playbook..."
@@ -392,7 +393,7 @@ ensureGithubSshKey() {
     existing=$(curl "${CURL_OPTS[@]}" "https://github.com/${GITHUB_USER}.keys") \
         || die "Failed to fetch SSH keys from GitHub."
 
-    if echo "${existing}" | grep -qF "${key_body}"; then
+    if grep -qF "${key_body}" <<< "${existing}"; then
         log "SSH key already registered on GitHub."
         SSH_KEY_EXISTS_IN_GITHUB=true
         return 0

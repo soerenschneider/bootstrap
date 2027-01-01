@@ -1,32 +1,21 @@
 ---
-- name: Download gpg key
-  become: true
-  get_url:
-    url: "https://rpmfusion.org/keys?action=AttachFile&do=get&target={{ rpmfusion_signature_file }}"
-    dest: "/etc/pki/rpm-gpg/{{ rpmfusion_signature_file }}"
-  tags:
-    - rpmfusion
+# The RPM Fusion signing keys come from Fedora's distribution-gpg-keys package,
+# so the release packages below are verified against keys Fedora shipped
+# instead of being installed unchecked. The release packages then set up the
+# repos (with gpgcheck enabled) and keep the keys up to date.
+- name: Install distribution-gpg-keys
+  ansible.builtin.dnf:
+    name: distribution-gpg-keys
+  tags: [rpmfusion, packages]
 
-- name: Add rpmfusion
-  become: true
-  yum_repository:
-    name: rpmfusion-free
-    description: RPM Fusion for Fedora $releasever - Free
-    file: rpmfusion-free
-    metalink: https://mirrors.rpmfusion.org/metalink?repo=free-fedora-$releasever&arch=$basearch
-    gpgkey: "file:///etc/pki/rpm-gpg/{{ rpmfusion_signature_file }}"
-    gpgcheck: true
-  tags:
-    - rpmfusion
+- name: Import RPM Fusion signing keys
+  ansible.builtin.rpm_key:
+    key: "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-{{ item }}-fedora-{{ ansible_distribution_major_version }}"
+  loop: "{{ rpmfusion_components }}"
+  tags: [rpmfusion, packages]
 
-- name: Add rpmfusion updates
-  become: true
-  yum_repository:
-    name: rpmfusion-free-updates
-    description: RPM Fusion for Fedora $releasever - Free - Updates
-    file: rpmfusion-free-updates
-    metalink: https://mirrors.rpmfusion.org/metalink?repo=free-fedora-updates-released-$releasever&arch=$basearch
-    gpgkey: "file:///etc/pki/rpm-gpg/{{ rpmfusion_signature_file }}"
-    gpgcheck: true
-  tags:
-    - rpmfusion
+- name: Install RPM Fusion release packages
+  ansible.builtin.dnf:
+    name: "https://mirrors.rpmfusion.org/{{ item }}/fedora/rpmfusion-{{ item }}-release-{{ ansible_distribution_major_version }}.noarch.rpm"
+  loop: "{{ rpmfusion_components }}"
+  tags: [rpmfusion, packages]

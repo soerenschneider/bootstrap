@@ -1,0 +1,26 @@
+---
+extends: default
+
+ignore: |
+  .idea/
+
+rules:
+  document-start: disable
+  # ansible-lint's recommended setting
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: false
+  braces:
+    max-spaces-inside: 1
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+  indentation:
+    indent-sequences: whatever
+  # ssh host keys and long jinja expressions do not wrap sensibly
+  line-length:
+    max: 160
+    level: warning
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: false

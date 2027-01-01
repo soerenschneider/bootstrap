@@ -8,6 +8,8 @@
     path: /etc/dnf/automatic.conf
     state: touch
     mode: '0644'
+    modification_time: preserve
+    access_time: preserve
   tags: auto_updates
 
 - name: Auto apply updates

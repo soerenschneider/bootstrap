@@ -2,26 +2,20 @@
 - name: Install zsh
   package:
     name: zsh
-  tags:
-    - zsh
-    - ohmyzsh
+  tags: [zsh, ohmyzsh]
 
 - name: Use zsh instead of bash
   user:
     name: "{{ user }}"
     shell: /usr/bin/zsh
-  tags:
-    - zsh
-    - ohmyzsh
+  tags: [zsh, ohmyzsh]
 
 - name: Checkout oh-my-zsh
   become: false
   git:
     repo: "https://github.com/ohmyzsh/ohmyzsh.git"
     dest: "/home/{{ user }}/.oh-my-zsh"
-  tags:
-    - ohmyzsh
-    - zsh
+  tags: [zsh, ohmyzsh]
 
 - name: create completions dir
   become: false
@@ -31,6 +25,4 @@
     group: "{{ user }}"
     mode: "0700"
     state: directory
-  tags:
-    - ohmyzsh
-    - zsh
+  tags: [zsh, ohmyzsh]

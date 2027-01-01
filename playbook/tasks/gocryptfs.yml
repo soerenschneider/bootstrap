@@ -1,0 +1,17 @@
+---
+# gocryptfs itself comes from the package list.
+- name: Remove gocryptfs binary installed by the former ansible role
+  # it would shadow the packaged /usr/bin/gocryptfs
+  ansible.builtin.file:
+    path: /usr/local/bin/gocryptfs
+    state: absent
+  tags: [gocryptfs]
+
+- name: Allow fuse mounts for other users (gocryptfs -allow_other)
+  ansible.builtin.lineinfile:
+    path: /etc/fuse.conf
+    regexp: "^#?\\s*user_allow_other"
+    line: user_allow_other
+    create: true
+    mode: "0644"
+  tags: [gocryptfs]

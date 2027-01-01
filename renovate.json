@@ -4,6 +4,9 @@
     "config:base",
     ":rebaseStalePrs"
   ],
+  "pre-commit": {
+    "enabled": true
+  },
   "ansible": {
     "fileMatch": [
       "(^|/)tasks/[^/]+\\.ya?ml$",
@@ -57,4 +60,3 @@
     }
   ]
 }
-

@@ -1,0 +1,19 @@
+---
+profile: basic
+offline: true
+
+exclude_paths:
+  - .idea/
+  - .github/
+
+# Existing style findings: shown, but not failing the build yet.
+# Remove entries as they get fixed, then move on to a stricter profile.
+warn_list:
+  - name[missing]
+  - name[play]
+  - command-instead-of-module
+  - key-order[task]
+
+# yamllint reports long lines as a warning already (ssh host keys)
+skip_list:
+  - yaml[line-length]

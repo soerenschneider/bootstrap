@@ -26,7 +26,11 @@ go_version: "1.27.5"
 
 go_install_dir: "/usr/local"
 go_binary_dir: "/usr/local/go/bin"
-go_releases_url: "https://go.dev/dl/?mode=json"
+go_releases_url: "https://go.dev/dl/?mode=json&include=all"
+
+rpmfusion_components:
+  - free
+  - nonfree
 
 user: "soeren"
 sw_dir: "/home/{{ user }}/sw"
@@ -69,12 +73,12 @@ additional_user_groups:
 
 install_gcloud: false
 
-systemd_disabled_services: 
+systemd_disabled_services:
   - avahi-daemon
   - systemd-resolved
   - ModemManager
 
-systemd_enabled_services: 
+systemd_enabled_services:
   - fwupd
   - fstrim.timer
   - libvirtd

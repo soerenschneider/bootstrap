@@ -1,0 +1,42 @@
+---
+dependency:
+  name: galaxy
+  options:
+    requirements-file: ${MOLECULE_SCENARIO_DIRECTORY}/requirements.yml
+
+driver:
+  name: docker
+
+platforms:
+  - name: bootstrap-fedora45
+    image: registry.fedoraproject.org/fedora:45
+    dockerfile: Dockerfile.j2
+    pre_build_image: false
+    # systemd as PID 1 so the service / timer tasks can actually run
+    command: /sbin/init
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    tmpfs:
+      - /run
+      - /tmp
+
+provisioner:
+  name: ansible
+  inventory:
+    host_vars:
+      bootstrap-fedora45:
+        # Run like bootstrap.sh does: as the regular user, escalating via sudo.
+        # Tasks with `become: false` then run as this user, not root.
+        ansible_user: soeren
+  env:
+    # Things that cannot work in a throwaway container:
+    #   repos          - clones private repos via SSH (needs your keys)
+    #   flatpak        - needs a system bus / flatpak daemon
+    #   go tool tags   - `go install` as the user with go not on PATH, and
+    #                    compiling all tools takes ages
+    ANSIBLE_SKIP_TAGS: "repos,flatpak,cosign,fx,yq,golangci_lint,jump,kubelogin,kubectx,kubens,sops,sc,nats,terragrunt"
+
+verifier:
+  name: ansible

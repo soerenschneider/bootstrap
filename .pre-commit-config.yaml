@@ -1,0 +1,53 @@
+---
+# Fast checks on every commit. The molecule test takes ~20 minutes, so it only
+# runs on demand:  pre-commit run molecule --hook-stage manual
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-executables-have-shebangs
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+
+  - repo: https://github.com/ansible/ansible-lint
+    rev: v26.11.1
+    hooks:
+      - id: ansible-lint
+        additional_dependencies:
+          - ansible-core==2.22.1
+
+  - repo: local
+    hooks:
+      - id: ansible-syntax-check
+        name: ansible-playbook --syntax-check
+        entry: ansible-playbook --syntax-check -i localhost, playbook/playbook.yaml
+        language: python
+        additional_dependencies:
+          - ansible-core==2.22.1
+        files: ^playbook/
+        pass_filenames: false
+
+      - id: molecule
+        name: molecule test (Fedora 45)
+        entry: molecule test
+        language: python
+        additional_dependencies:
+          - molecule==26.12.0
+          - molecule-plugins[docker]==26.11.0
+          - ansible-core==2.22.1
+        pass_filenames: false
+        always_run: true
+        stages: [manual]

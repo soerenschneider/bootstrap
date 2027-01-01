@@ -1,12 +1,18 @@
 - name: Load package list
   include_vars:
-    file: "packages-fedora.yml"
+    file: "settings/packages-fedora.yml"
   ignore_errors: true
   tags: packages
 
 - name: Install packages
   ansible.builtin.dnf:
-    name: "{{ install_packages }}"
+    name: "{{ install_packages + (install_packages_x86_64 | default([]) if ansible_architecture == 'x86_64' else []) }}"
+  tags: packages
+
+- name: Install packages replacing conflicting Fedora packages
+  ansible.builtin.dnf:
+    name: "{{ swap_packages | default([]) }}"
+    allowerasing: true
   tags: packages
 
 - name: Uninstall packages

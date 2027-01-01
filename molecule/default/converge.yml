@@ -1,0 +1,5 @@
+---
+- name: Converge
+  ansible.builtin.import_playbook: ../../playbook/playbook.yaml
+  vars:
+    bootstrap_hosts: all

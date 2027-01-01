@@ -1,0 +1,145 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    user: soeren
+    home: "/home/{{ user }}"
+  tasks:
+    - name: Load settings
+      ansible.builtin.include_vars:
+        file: ../../playbook/settings/settings.yml
+
+    # --- zsh -----------------------------------------------------------------
+    - name: Get passwd entry
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ user }}"
+
+    - name: User's login shell is zsh
+      ansible.builtin.assert:
+        that: getent_passwd[user][5] == '/usr/bin/zsh'
+        fail_msg: "shell is {{ getent_passwd[user][5] }}"
+
+    - name: Stat oh-my-zsh
+      ansible.builtin.stat:
+        path: "{{ home }}/.oh-my-zsh/oh-my-zsh.sh"
+      register: omz
+
+    - name: Stat oh-my-zsh completions dir
+      ansible.builtin.stat:
+        path: "{{ home }}/.oh-my-zsh/completions"
+      register: omz_completions
+
+    - name: Oh-my-zsh is checked out and owned by the user
+      ansible.builtin.assert:
+        that:
+          - omz.stat.exists
+          - omz.stat.pw_name == user
+          - omz_completions.stat.isdir
+          - omz_completions.stat.mode == '0700'
+
+    # --- directories ---------------------------------------------------------
+    - name: Stat user directories
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ home }}/.config"
+        - "{{ home }}/sw"
+        - "{{ home }}/.contacts"
+        - "{{ home }}/.calendars"
+      register: user_dirs
+
+    - name: User directories exist with mode 0700
+      ansible.builtin.assert:
+        that:
+          - item.stat.isdir
+          - item.stat.pw_name == user
+          - item.stat.mode == '0700'
+        fail_msg: "{{ item.item }} is wrong: {{ item.stat }}"
+        quiet: true
+      loop: "{{ user_dirs.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    # --- go ------------------------------------------------------------------
+    - name: Get go version
+      ansible.builtin.command: /usr/local/go/bin/go version
+      register: go_out
+      changed_when: false
+
+    - name: Requested go version is installed
+      ansible.builtin.assert:
+        that: ("go" ~ go_version ~ " ") in go_out.stdout
+        fail_msg: "{{ go_out.stdout }}"
+
+    - name: Read go profile snippet
+      ansible.builtin.slurp:
+        path: /etc/profile.d/go.sh
+      register: go_profile
+
+    - name: Go is added to PATH
+      ansible.builtin.assert:
+        that: "'/usr/local/go/bin' in (go_profile.content | b64decode)"
+
+    # --- auto updates --------------------------------------------------------
+    - name: Check dnf-automatic timer
+      ansible.builtin.command: systemctl is-enabled dnf-automatic.timer
+      register: dnf_automatic
+      changed_when: false
+
+    - name: Check apply_updates setting
+      ansible.builtin.command: grep -Fx 'apply_updates = yes' /etc/dnf/automatic.conf
+      changed_when: false
+
+    # --- gocryptfs -----------------------------------------------------------
+    - name: Stat gocryptfs binaries
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: [/usr/bin/gocryptfs, /usr/local/bin/gocryptfs]
+      register: gocryptfs_bins
+
+    - name: Packaged gocryptfs is installed and not shadowed
+      ansible.builtin.assert:
+        that:
+          - gocryptfs_bins.results[0].stat.exists
+          - not gocryptfs_bins.results[1].stat.exists
+
+    - name: Check fuse allows mounts for other users
+      ansible.builtin.command: grep -Fx user_allow_other /etc/fuse.conf
+      changed_when: false
+
+    # --- misc ----------------------------------------------------------------
+    - name: Read system known_hosts
+      ansible.builtin.slurp:
+        path: /etc/ssh/ssh_known_hosts
+      register: known_hosts
+      # known_hosts is tagged "repos", which is skipped in this scenario
+      when: "'repos' not in lookup('env', 'ANSIBLE_SKIP_TAGS').split(',')"
+
+    - name: GitHub and GitLab host keys are trusted
+      ansible.builtin.assert:
+        that:
+          - "'github.com ssh-ed25519' in (known_hosts.content | b64decode)"
+          - "'gitlab.com ssh-ed25519' in (known_hosts.content | b64decode)"
+      when: known_hosts is not skipped
+
+    - name: Get user's groups
+      ansible.builtin.command: id -nG {{ user }}
+      register: user_groups
+      changed_when: false
+
+    - name: User is in additional groups
+      ansible.builtin.assert:
+        that: item in user_groups.stdout.split()
+      loop: "{{ additional_user_groups }}"
+
+    - name: Read user's crontab
+      ansible.builtin.command: crontab -l -u {{ user }}
+      register: crontab
+      changed_when: false
+
+    - name: Taskwarrior sync cron job exists
+      ansible.builtin.assert:
+        that: "'task sync' in crontab.stdout"

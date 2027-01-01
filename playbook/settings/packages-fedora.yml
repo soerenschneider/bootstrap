@@ -37,7 +37,7 @@ install_packages:
   - tmux
   - screen
   - vinagre
-  - fuse-exfat
+  - exfatprogs
   - httpd-tools
   - fwupd
   - fdupes
@@ -47,7 +47,6 @@ install_packages:
   - bat
   - ripgrep
   - tokei
-  - procs
   - z
   - zbar
 
@@ -58,9 +57,7 @@ install_packages:
   - google-roboto-slab-fonts
   - google-roboto-condensed-fonts
   - adobe-source-code-pro-fonts
-  - mozilla-fira-fonts-common
-  - mozilla-fira-sans-fonts
-  - mozilla-fira-mono-fonts
+  - fira-code-fonts
 
   ######################################
   # NETWORKING
@@ -95,6 +92,7 @@ install_packages:
   ######################################
   - age
   - gnupg2
+  - gocryptfs
   - pcsc-lite
   - pcsc-lite-ccid
   - pcsc-tools
@@ -111,7 +109,7 @@ install_packages:
   - qemu-img
   - libvirt-client
   - virt-manager
-  
+
   ######################################
   # DEVEL python
   ######################################
@@ -143,21 +141,18 @@ install_packages:
   - vorbis-tools
   - easytag
   - ncmpcpp
-  - moc
+  - moc                 # rpmfusion
   - shntool
   - mpv
   - vlc
-  - HandBrake-gui
+  - HandBrake-gui       # rpmfusion
   - flac
-  - libavcodec-freeworld
+  - libavcodec-freeworld  # rpmfusion
 
   ######################################
   # HW ACCEL
   ######################################
-  - libva-vdpau-driver
-  - libva-intel-driver
   - libva-utils
-  - mesa-vdpau-drivers
 
   ######################################
   # HW YUBIKEY
@@ -201,8 +196,8 @@ install_packages:
   # TEX
   ######################################
   - texlive
-  - texlive-base 
-  - texlive-collection-science
+  - texlive-base
+  - texlive-collection-mathscience
   - texlive-hyphen-german
   - texlive-german
   - texlive-babel-german
@@ -229,3 +224,12 @@ install_packages:
   - hunspell-es-ES
   - hunspell-pt
   - sdcv
+
+# Only installed on x86_64
+install_packages_x86_64:
+  - libva-intel-driver  # rpmfusion
+
+# Packages that replace a conflicting Fedora package (installed with
+# allowerasing), e.g. RPM Fusion "freeworld" builds with all codecs enabled
+swap_packages:
+  - mesa-va-drivers-freeworld  # rpmfusion, replaces mesa-va-drivers
