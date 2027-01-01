@@ -81,17 +81,15 @@
     current_version: "{{ current_go_version.stdout.split()[2] if current_go_version.rc == 0 else 'none' }}"
   tags: go
 
-- name: Parse current Go version
+- name: Determine whether Go needs to be installed
   set_fact:
-    needs_installation: "{{ current_go_version.rc != 0 or current_version == 'go{{ go_version }}' }}"
+    needs_installation: "{{ current_version != ('go' ~ go_version) }}"
   tags: go
 
 - name: Skip installation if correct version already installed
   debug:
     msg: "Go {{ go_version }} is already installed"
-  when:
-    - current_go_version.rc == 0
-    - current_version == ("go" ~ go_version)
+  when: not needs_installation
   tags: go
 
 - name: Remove existing Go installation
@@ -99,8 +97,8 @@
     path: "{{ go_install_dir }}/go"
     state: absent
   when:
+    - needs_installation
     - current_go_version.rc == 0
-    - current_version != ("go" ~ go_version)
   tags: go
 
 - name: Create temporary directory
@@ -108,8 +106,7 @@
     state: directory
     suffix: _go_install
   register: temp_dir
-  when:
-    - current_go_version.rc != 0 or current_version != ("go" ~ go_version)
+  when: needs_installation
   tags: go
 
 - name: Download and install

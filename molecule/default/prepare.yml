@@ -1,0 +1,21 @@
+---
+# Pretend an older Go is already installed, so converge exercises the upgrade
+# path (remove + reinstall) instead of only a fresh install.
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Create fake Go installation directory
+      ansible.builtin.file:
+        path: /usr/local/go/bin
+        state: directory
+        mode: "0755"
+
+    - name: Install fake outdated go binary
+      ansible.builtin.copy:
+        dest: /usr/local/go/bin/go
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          echo "go version go1.0.0 linux/amd64"
