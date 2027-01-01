@@ -65,7 +65,7 @@ repos:
     dest: "{{ github_dir }}/abrakadabra"
     fail_on_dirty: true
   - repo: "{{ wallpapers_repo }}"
-    dest: "/home/{{ user }}/{{ xdg.pictures }}/wallpapers"
+    dest: "/home/{{ user }}/Pictures/wallpapers"
     fail_on_dirty: false
 
 additional_user_groups:
